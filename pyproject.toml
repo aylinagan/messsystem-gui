@@ -8,11 +8,16 @@ authors = [
 ]
 requires-python = ">=3.11"
 dependencies = [
+    "esptool>=5.7.0",
+    "matplotlib>=3.11.2",
+    "pandas>=3.1.2",
+    "pyqt5>=5.15.11",
+    "pyserial>=3.5",
     "python-dotenv>=1.2.4",
 ]
 
 [project.scripts]
-messsystem-gui = "messsystem_gui:main"
+messsystem-gui = "messsystem_gui.main:run"
 
 [build-system]
 requires = ["uv_build>=0.13.9,<0.14.0"]

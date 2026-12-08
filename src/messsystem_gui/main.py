@@ -3,13 +3,14 @@ from PyQt5.QtSerialPort import QSerialPortInfo
 from PyQt5.QtCore import QDateTime
 from PyQt5 import QtCore
 from PyQt5 import QtWidgets
-from Enums import Severity, Command, Variables
-from gui import Ui_MainWindow
-from threads import ReadConnectionInfoThread, WriteSettingsInfoThread, MeasurementThread, PrgBarThread, FlashThread
-from connection import SerialConnection
+from messsystem_gui.enums import Severity, Command, Variables
+from messsystem_gui.gui import Ui_MainWindow
+from messsystem_gui.threads import ReadConnectionInfoThread, WriteSettingsInfoThread, MeasurementThread, PrgBarThread, FlashThread
+from messsystem_gui.connection import SerialConnection
 from matplotlib.animation import FuncAnimation
 from matplotlib.backends.backend_qt5agg import FigureCanvasQTAgg as FigureCanvas
 from dotenv import find_dotenv, load_dotenv
+from pathlib import Path
 import matplotlib.pyplot as plt
 import pandas as pd
 import json
@@ -674,20 +675,13 @@ class MainWindowExec:
         Starts flash firmware process
         :return: None
         """
-        fname1, _ = QFileDialog.getOpenFileName(QFileDialog(), 'Open bin file', 'C:\Desktop')
+        fname1, _ = QFileDialog.getOpenFileName(QFileDialog(), 'Open bin file', str(Path.home()))
         if fname1 == "":
             self.display_message_box(Severity.INFO, "Firmware flash operation is canceled")
             return
         port = self.ui.cb_SelectPort.currentText()
 
-        filepath = os.path.split(fname1)
-
-        fname2 = os.path.dirname(__file__)+ "/esptool.py"
-        if not os.path.exists(fname2):
-            self.display_message_box(Severity.CRITICAL, "Not found: esptool.py")
-            return
-
-        self.thread_fl = FlashThread(fname1, fname2, port)
+        self.thread_fl = FlashThread(fname1, port)
         # Disconnection is needed to flash firmware
         self.disconnect()
         self.show_flash_progress_window()
@@ -832,6 +826,9 @@ class CalibrationProgressWindow(QWidget):
         """
         self.pbar.setValue(val)
 
+def run() -> None:
+    """Starts the application"""
+    MainWindowExec()
 
 if __name__ == "__main__":
-    MainWindowExec()
+    run()

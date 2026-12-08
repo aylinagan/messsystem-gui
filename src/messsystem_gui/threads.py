@@ -1,9 +1,10 @@
 from PyQt5.QtCore import QThread, pyqtSignal
-from Enums import Command, Variables
+from messsystem_gui.enums import Command, Variables
 import time
 import csv
 import subprocess
 import re
+import sys
 
 
 class ReadConnectionInfoThread(QThread):
@@ -142,10 +143,9 @@ class FlashThread(QThread):
     prog_state = pyqtSignal(int)
     prog_state_txt = pyqtSignal(str)
 
-    def __init__(self,fname1, fname2, port, parent=None):
+    def __init__(self,fname1, port, parent=None):
         super(FlashThread, self).__init__(parent)
         self.fname1 = fname1
-        self.fname2 = fname2
         self.port = port
 
     def run(self) -> [str,int]:
@@ -154,8 +154,8 @@ class FlashThread(QThread):
         :return: [str,int]: progress output and percentage
         """
         command = [
-            'python',
-            self.fname2,
+            sys.executable,
+            '-m', 'esptool',
             '--port', self.port,
             '-b', '921600',
             'write_flash',

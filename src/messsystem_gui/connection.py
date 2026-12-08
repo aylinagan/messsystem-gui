@@ -1,4 +1,4 @@
-from Enums import Command
+from messsystem_gui.enums import Command
 import serial
 import time
 from threading import Lock
