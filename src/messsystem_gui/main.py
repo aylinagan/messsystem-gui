@@ -8,6 +8,7 @@ from messsystem_gui.gui import Ui_MainWindow
 from messsystem_gui.threads import ReadConnectionInfoThread, WriteSettingsInfoThread, MeasurementThread, PrgBarThread, FlashThread
 from messsystem_gui.connection import SerialConnection
 from messsystem_gui.config import load_config, save_config
+from messsystem_gui.validation import check_device_name, check_receiver_adress, check_alarm, check_baudrate
 from matplotlib.animation import FuncAnimation
 from matplotlib.backends.backend_qt5agg import FigureCanvasQTAgg as FigureCanvas
 from dotenv import find_dotenv, load_dotenv
@@ -15,7 +16,6 @@ from pathlib import Path
 import matplotlib.pyplot as plt
 import pandas as pd
 import os
-import string
 import sys
 
 
@@ -134,37 +134,31 @@ class MainWindowExec:
         :return: None
         """
         if self.is_connected is False:
-            if self.ui.le_Baurate.text() == "":
-                self.display_message_box(Severity.CRITICAL, "Missing baud rate value")
-            else:
-                try:
-                    int(self.ui.le_Baurate.text())
-                except:
-                    self.display_message_box(Severity.CRITICAL,
-                                             "Wrong baud rate value type"
-                                             + "\n" + "Enter an integer")
-                    return
-                port_no = self.ui.cb_SelectPort.currentText()
-                baud_rate = self.ui.le_Baurate.text()
-                self.is_connected = self.serial_connection.connect(port_no, baud_rate)
-                if self.is_connected is True:
-                    self.start_thread(self.thread_con_infos)
-                    self.ui.le_Baurate.setEnabled(not self.is_connected)
-                    self.ui.cb_SelectPort.setEnabled(not self.is_connected)
-                    self.tabs_activation(self.is_connected)
+            try:
+                baud_rate = check_baudrate(self.ui.le_Baurate.text())
+            except ValueError as error:
+                self.display_message_box(Severity.CRITICAL, str(error))
+                return
+            port_no = self.ui.cb_SelectPort.currentText()
+            self.is_connected = self.serial_connection.connect(port_no, baud_rate)
+            if self.is_connected is True:
+                self.start_thread(self.thread_con_infos)
+                self.ui.le_Baurate.setEnabled(not self.is_connected)
+                self.ui.cb_SelectPort.setEnabled(not self.is_connected)
+                self.tabs_activation(self.is_connected)
                     
-                    # Save baud rate in config file
-                    config = load_config("config.json")
-                    config["Baudrate"] = int(self.ui.le_Baurate.text())
-                    save_config(config, "config.json")
+                # Save baud rate in config file
+                config = load_config("config.json")
+                config["Baudrate"] = baud_rate
+                save_config(config, "config.json")
 
-                    # Change Button color
-                    self.ui.btn_Connect.setStyleSheet("background-color:rgb(170,255,127); font-size:11pt")
-                    self.ui.btn_Connect.setEnabled(False)
-                    self.ui.btn_Disconnect.setEnabled(True)
-                else:
-                    self.display_message_box(Severity.CRITICAL, "Please check your connection settings!")
-                print("Connection: ", self.is_connected)
+                # Change Button color
+                self.ui.btn_Connect.setStyleSheet("background-color:rgb(170,255,127); font-size:11pt")
+                self.ui.btn_Connect.setEnabled(False)
+                self.ui.btn_Disconnect.setEnabled(True)
+            else:
+                self.display_message_box(Severity.CRITICAL, "Please check your connection settings!")
+            print("Connection: ", self.is_connected)
 
     def disconnect(self) -> None:
         """
@@ -216,38 +210,23 @@ class MainWindowExec:
         :return: None
         """
         infos = {}
+
         # Device name
-        if self.ui.le_Name.text() == "":
-            self.display_message_box(Severity.CRITICAL, "Enter device name")
+        try:
+            infos[Command.set_Name.value] =  check_device_name(self.ui.le_Name.text())
+        except ValueError as error:
+            self.display_message_box(Severity.CRITICAL, str(error))
             return
-        elif len(self.ui.le_Name.text()) > 20:
-            self.display_message_box(Severity.CRITICAL, "Device name is to long")
-            return
-        else:
-            infos[Command.set_Name.value] = self.ui.le_Name.text()
-
+        
         # Receiver address
-        if (self.ui.le_rcv_1.text() == "" or self.ui.le_rcv_2.text() == ""
-                or self.ui.le_rcv_3.text() == "" or self.ui.le_rcv_4.text() == ""
-                or self.ui.le_rcv_5.text() == "" or self.ui.le_rcv_6.text() == ""):
-            self.display_message_box(Severity.CRITICAL, "Receiver address is not complete")
+        try:
+            infos[Command.set_rcv_addr.value] = check_receiver_adress(self.ui.le_rcv_1.text(),self.ui.le_rcv_2.text(),
+                                                                      self.ui.le_rcv_3.text(), self.ui.le_rcv_4.text(),
+                                                                      self.ui.le_rcv_5.text(), self.ui.le_rcv_6.text())
+        except ValueError as error:
+            self.display_message_box(Severity.CRITICAL, str(error))
             return
-        else:
-            if not (len(self.ui.le_rcv_1.text()) == 2 and len(self.ui.le_rcv_2.text()) == 2
-                    and len(self.ui.le_rcv_3.text()) == 2 and len(self.ui.le_rcv_4.text()) == 2
-                    and len(self.ui.le_rcv_5.text()) == 2 and len(self.ui.le_rcv_6.text()) == 2):
-                self.display_message_box(Severity.CRITICAL, "Check your receiver address length")
-                return
-            else:
-                rcv_addr = (self.ui.le_rcv_1.text() + self.ui.le_rcv_2.text()
-                            + self.ui.le_rcv_3.text() + self.ui.le_rcv_4.text()
-                            + self.ui.le_rcv_5.text() + self.ui.le_rcv_6.text()).upper()
-                if all(c in string.hexdigits for c in rcv_addr):
-                    infos[Command.set_rcv_addr.value] = rcv_addr
-                else:
-                    self.display_message_box(Severity.CRITICAL, "Receiver address isn't hexadecimal")
-                    return
-
+        
         # Logging
         if self.ui.chk_enable_measurement.isChecked():
             if self.ui.rbtn_Nolog.isChecked():
@@ -274,21 +253,12 @@ class MainWindowExec:
         # Time
         infos[Command.set_time.value] = self.ui.timeEdit.time().toString()
         # Alarm
-        if self.ui.le_Alarm.text() == "":
-            self.display_message_box(Severity.CRITICAL, "Enter alarm value")
+        try:
+            infos[Command.set_alarm.value] = check_alarm(self.ui.le_Alarm.text())            
+        except ValueError as error:
+            self.display_message_box(Severity.CRITICAL, str(error))
             return
-        else:
-            try:
-                int(self.ui.le_Alarm.text())
-            except:
-                self.display_message_box(Severity.CRITICAL, "Wrong alarm value type." + "\n" + "Enter an integer value")
-                return
-            if 0 < int(self.ui.le_Alarm.text()) < 40320:
-                infos[Command.set_alarm.value] = self.ui.le_Alarm.text()
-            else:
-                self.display_message_box(Severity.CRITICAL, "Choose a value between 0 and 40320")
-                return
-
+    
         self.ui.btn_Config.setEnabled(False)
 
         # Start thread to send setting information to the device
