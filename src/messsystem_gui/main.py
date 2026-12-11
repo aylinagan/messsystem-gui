@@ -7,16 +7,17 @@ from messsystem_gui.enums import Severity, Command, Variables
 from messsystem_gui.gui import Ui_MainWindow
 from messsystem_gui.threads import ReadConnectionInfoThread, WriteSettingsInfoThread, MeasurementThread, PrgBarThread, FlashThread
 from messsystem_gui.connection import SerialConnection
+from messsystem_gui.config import load_config, save_config
 from matplotlib.animation import FuncAnimation
 from matplotlib.backends.backend_qt5agg import FigureCanvasQTAgg as FigureCanvas
 from dotenv import find_dotenv, load_dotenv
 from pathlib import Path
 import matplotlib.pyplot as plt
 import pandas as pd
-import json
 import os
 import string
 import sys
+
 
 dotenv_path = find_dotenv()
 load_dotenv(dotenv_path)
@@ -89,31 +90,11 @@ class MainWindowExec:
         """
         # Initialize the configuration file
         filename = "config.json"
-        if os.path.exists(filename):
-            with open(filename,'r') as f:
-                config = json.load(f)
-                if "Baudrate" in config:
-                    self.ui.le_Baurate.setText(str(config["Baudrate"]))
-                else:
-                    config["Baudrate"] = 0
-                if "MeasurementCount" in config:
-                    self.ui.le_showMeasCount.setText(str(config["MeasurementCount"]))
-                else:
-                    config["MeasurementCount"] = 0
-                if "EnableMeasurement" in config:
-                    self.enable_measurement(config["EnableMeasurement"])
-                    self.ui.chk_enable_measurement.setChecked(config["EnableMeasurement"])
-                else:
-                    config["EnableMeasurement"] = True
-        else:
-            config = {}
-            config["Baudrate"] = 0
-            config["MeasurementCount"] = 0
-            config["EnableMeasurement"] = True
-
-        with open(filename, 'w') as f:
-            data = json.dumps(config, indent=4)
-            f.write(data)
+        config = load_config(filename)
+        self.ui.le_Baurate.setText(str(config["Baudrate"]))
+        self.ui.le_showMeasCount.setText(str(config["MeasurementCount"]))
+        self.enable_measurement(config["EnableMeasurement"])
+        self.ui.chk_enable_measurement.setChecked(config["EnableMeasurement"])
 
         self.is_measurement_started = False
         # Set current date and time
@@ -171,15 +152,11 @@ class MainWindowExec:
                     self.ui.le_Baurate.setEnabled(not self.is_connected)
                     self.ui.cb_SelectPort.setEnabled(not self.is_connected)
                     self.tabs_activation(self.is_connected)
-                    # Write dictionary to file using json.dump()
-
-                    with open("config.json","r") as f:
-                        config = json.load(f)
-                        config["Baudrate"] = int(self.ui.le_Baurate.text())
-                        data = json.dumps(config, indent=4)
-
-                    with open("config.json", "w") as f:
-                        f.write(data)
+                    
+                    # Save baud rate in config file
+                    config = load_config("config.json")
+                    config["Baudrate"] = int(self.ui.le_Baurate.text())
+                    save_config(config, "config.json")
 
                     # Change Button color
                     self.ui.btn_Connect.setStyleSheet("background-color:rgb(170,255,127); font-size:11pt")
@@ -288,12 +265,9 @@ class MainWindowExec:
             infos[Command.set_dev_cfg.value] = "0"
 
         # Save the Enable Measurement Selection into configuration file
-        with open("config.json", "r") as f:
-            config = json.load(f)
-            config["EnableMeasurement"] = self.ui.chk_enable_measurement.isChecked()
-            data = json.dumps(config, indent=4)
-        with open("config.json", "w") as f:
-            f.write(data)
+        config = load_config("config.json")
+        config["EnableMeasurement"] = self.ui.chk_enable_measurement.isChecked()
+        save_config(config, "config.json")
 
         # Date
         infos[Command.set_date.value] = self.ui.dateEdit.date().toString("dd/MM/yy")
@@ -411,12 +385,9 @@ class MainWindowExec:
                         y_R = y_R[-lines_to_show:]
 
                         # Save number of measurement into the configuration file
-                        with open("config.json", "r") as f:
-                            config = json.load(f)
-                            config["MeasurementCount"] = lines_to_show
-                            data = json.dumps(config, indent=4)
-                        with open("config.json", "w") as f:
-                            f.write(data)
+                        config = load_config("config.json")
+                        config["MeasurementCount"] = lines_to_show
+                        save_config(config, "config.json")
                 except:
                     self.display_message_box(Severity.CRITICAL, "Number of Measurements has to be an integer.")
 

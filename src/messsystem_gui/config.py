@@ -18,4 +18,9 @@ def load_config(filename: str) -> dict:
             print(f"Warnung: {filename} ist fehlerhaft, verwende Standardwerte.")
 
     return config
-             
+
+def save_config(config:dict, filename:str) -> None:
+    path = Path(filename)
+    with path.open('w', encoding='utf-8') as f:
+        data = json.dumps(config, indent=4)
+        f.write(data)
