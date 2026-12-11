@@ -5,6 +5,7 @@ import csv
 import subprocess
 import re
 import sys
+import serial
 
 
 class ReadConnectionInfoThread(QThread):
@@ -55,7 +56,7 @@ class WriteSettingsInfoThread(QThread):
             # read to flush buffer
             self.connection.read()
             self.is_sent.emit(True)
-        except:
+        except serial.SerialException:
             self.is_sent.emit(False)
 
 

@@ -358,7 +358,7 @@ class MainWindowExec:
                         config = load_config("config.json")
                         config["MeasurementCount"] = lines_to_show
                         save_config(config, "config.json")
-                except:
+                except ValueError:
                     self.display_message_box(Severity.CRITICAL, "Number of Measurements has to be an integer.")
 
             # Adjust the position of the TwinAxes
@@ -369,7 +369,8 @@ class MainWindowExec:
                 tkw = dict(size=4, width=1)
                 self.ax.set_xlabel('Time (s)')
                 self.ax.set_xlim(left=x.iloc[0], right=x.iloc[-1])
-            except:
+            except IndexError:
+                # No measurement data yet
                 return
 
             # Draw lines for each selected variable

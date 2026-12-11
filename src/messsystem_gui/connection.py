@@ -18,7 +18,7 @@ class SerialConnection:
         """
         try:
             self.SerialObj = serial.Serial(port_no)  # COMxx
-        except:
+        except serial.SerialException:
             return False
         self.SerialObj.baudrate = int(baud_rate)
         self.SerialObj.bytesize = 8  # Number of data bits = 8
@@ -33,7 +33,7 @@ class SerialConnection:
             test = self.read().decode('ASCII')
             if not test.split('\r')[0] == "echo 0":
                 return False
-        except:
+        except (serial.SerialException, UnicodeDecodeError):
             self.SerialObj.close()
             return False
         return True
