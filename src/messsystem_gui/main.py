@@ -9,6 +9,7 @@ from messsystem_gui.threads import ReadConnectionInfoThread, WriteSettingsInfoTh
 from messsystem_gui.connection import SerialConnection
 from messsystem_gui.config import load_config, save_config
 from messsystem_gui.validation import check_device_name, check_receiver_adress, check_alarm, check_baudrate
+from messsystem_gui.simulated_device import SimulatedConnection
 from matplotlib.animation import FuncAnimation
 from matplotlib.backends.backend_qt5agg import FigureCanvasQTAgg as FigureCanvas
 from dotenv import find_dotenv, load_dotenv
@@ -47,7 +48,11 @@ class MainWindowExec:
 
         # ----------------------------------------------------------------------
         # definitions
-        self.serial_connection = SerialConnection()
+        self.is_demo = "--demo" in sys.argv
+        if self.is_demo:
+            self.serial_connection = SimulatedConnection()
+        else:
+            self.serial_connection = SerialConnection()
 
         # create thread objects and  their signal bindings
         self.thread_con_infos = ReadConnectionInfoThread(self.serial_connection)
@@ -448,9 +453,13 @@ class MainWindowExec:
         :return: None
         """
         self.ui.cb_SelectPort.clear()
+        if self.is_demo:
+            self.ui.cb_SelectPort.addItem("DEMOVERSION")
+    
         serialport_infos = QSerialPortInfo.availablePorts()
         for serialport_info in serialport_infos:
             self.ui.cb_SelectPort.addItem(serialport_info.portName())
+        
 
     def tabs_activation(self, state) -> None:
         """
